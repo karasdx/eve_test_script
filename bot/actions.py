@@ -265,7 +265,8 @@ class Actions:
         return False
 
     def undock(self):
-        """Undock, stop, tank on - no drones (they launch at the site).
+        """Undock, wait, stop, wait, tank on (F2 F3) - no drones (they launch
+        at the site).
         Returns 'ok', 'danger' or 'failed'."""
         button = self.find_fresh("undock")
         if not button:
@@ -276,21 +277,21 @@ class Actions:
         if self.watch(self.t["after_undock"]):
             return "danger"
 
-        # one burst - no other character in between - and before each key the
-        # client is checked; if it lost focus we switch back to it first
+        self.retry(lambda: self.key("stop_ship"))
+        if self.watch(self.t["before_modules"]):
+            return "danger"
+
+        # F2 + F3 in one burst - no other character in between - and before
+        # each key the client is checked; if it lost focus we switch back first
         pressed = []
 
-        def buttons():
+        def modules():
             with self.input():
-                if "stop" not in pressed:
-                    self.ctl.hotkey(*self.keys["stop_ship"])
-                    pressed.append("stop")
-                    time.sleep(0.3)                 # let the stop register first
                 for k in self.keys["tank_modules"]:
                     if k not in pressed:            # never press a module twice (F2/F3 toggle)
                         self.press_on_own_client(k)
                         pressed.append(k)
-        self.retry(buttons)
+        self.retry(modules)
         return "ok"
 
     def flee(self, stay_seconds):
