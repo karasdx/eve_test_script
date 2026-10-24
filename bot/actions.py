@@ -14,7 +14,7 @@ import time
 from contextlib import contextmanager
 
 from .input_lock import SITE, URGENT, InputLock
-from .window import FocusError, focus
+from .window import FocusError, focus, is_active
 
 _print_lock = threading.Lock()
 
@@ -90,6 +90,17 @@ class Actions:
     def keys_each(self, action):
         with self.input():
             self.ctl.press_each(*self.keys[action])
+
+    def press_on_own_client(self, *keys):
+        """Inside self.input(): press keys one at a time, checking before each
+        one that THIS character's client is still in front. If something else
+        took focus, switch back to this character first, then press."""
+        for k in keys:
+            if not is_active(self.screen.window):
+                self.log(f"client lost focus before {k.upper()} - switching back")
+                if not focus(self.screen.window):
+                    raise FocusError(f"could not focus {self.screen.window.title}")
+            self.ctl.hotkey(k)
 
     def click(self, match, button="left", modifier=None):
         with self.input():
@@ -265,11 +276,20 @@ class Actions:
         if self.watch(self.t["after_undock"]):
             return "danger"
 
-        def buttons():                              # one burst: stop, tank on
+        # one burst - no other character in between - and before each key the
+        # client is checked; if it lost focus we switch back to it first
+        pressed = []
+
+        def buttons():
             with self.input():
-                self.ctl.hotkey(*self.keys["stop_ship"])
-                time.sleep(0.3)                     # let the stop register first
-                self.ctl.press_each(*self.keys["tank_modules"])
+                if "stop" not in pressed:
+                    self.ctl.hotkey(*self.keys["stop_ship"])
+                    pressed.append("stop")
+                    time.sleep(0.3)                 # let the stop register first
+                for k in self.keys["tank_modules"]:
+                    if k not in pressed:            # never press a module twice (F2/F3 toggle)
+                        self.press_on_own_client(k)
+                        pressed.append(k)
         self.retry(buttons)
         return "ok"
 
@@ -361,22 +381,25 @@ class Actions:
             self.log("arrived: orbiting, drones out")
             return "ok"
 
-    def check_orbit(self, attempts=3):
-        """Make sure the HUD says "Orbiting"; if not, click the orbit point and
-        press orbit again. Returns 'ok', 'danger' or 'no_orbit'."""
-        for i in range(1, attempts + 1):
+    def check_orbit(self):
+        """Make sure the HUD says "Orbiting". If not, click the orbit point and
+        press orbit again - as many times as it takes. Gives up only when the
+        orbit point can't be found any more (or danger shows up).
+        Returns 'ok', 'danger' or 'no_orbit' (= orbit point not found)."""
+        attempt = 0
+        while True:
             state, _ = self.wait_for("orbiting", self.t["orbit_check"])
             if state != "timeout":
                 return "ok" if state == "found" else "danger"
-            self.log(f"not orbiting - orbit again ({i}/{attempts})")
             point = self.find_fresh("orbit_point")
             if not point:
+                self.log("not orbiting and the orbit point is gone")
                 return "no_orbit"
+            attempt += 1
+            self.log(f"not orbiting - orbit again (try {attempt})")
 
             def orbit():                            # orbit only: F1 would toggle prop off
                 with self.input():
                     self.ctl.click(*point.center)
                     self.ctl.hotkey(*self.keys["orbit"])
             self.retry(orbit)
-        state, _ = self.wait_for("orbiting", self.t["orbit_check"])
-        return {"found": "ok", "danger": "danger"}.get(state, "no_orbit")

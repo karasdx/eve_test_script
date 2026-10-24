@@ -26,6 +26,11 @@ def _is_active(window):
         return False
 
 
+def is_active(window):
+    """True if this client is the window in front (gets the keyboard)."""
+    return _is_active(window)
+
+
 def _force_foreground(window):
     """Windows only lets the foreground process switch focus; tapping Alt first
     is the standard workaround when activate() is refused."""

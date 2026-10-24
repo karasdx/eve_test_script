@@ -94,7 +94,7 @@ TIMING = {
     "dock_timeout": 60,         # keep pressing dock until docked, at most this long
     "dock_retry": 10,           # press dock again if not docked after this long
     "orbit_wait": 20,           # after landing, wait this long for the orbit point
-    "orbit_check": 5,           # "Orbiting" must show this long after W, else orbit again (3 tries)
+    "orbit_check": 5,           # "Orbiting" must show this long after W, else orbit again (until it works)
     "drones_launch": 8,         # header must read (5/5) this long after Shift+F, else press again
     "danger_poll": 1,           # how often to look for danger during long waits
     "site_retry": 30,           # no site / could not undock: try again after this long
@@ -104,7 +104,7 @@ TIMING = {
     "warp_poll": 0.5,           # how often to check the "warping" image
     "after_warp": 3,            # after "warping" disappears, wait this long, then orbit + drones
     "warp_timeout": 180,
-    "menu_open": 0.6,           # right-click menu needs time to appear
+    "menu_open": 1,             # after right-clicking the site, wait this long, then click "Warp to"
     "recall_wait": 10,          # wait this long for (0/5) after Shift+R, then press it again (3 tries)
     "idle_ticks_limit": 20,     # ticks of idle drones before checking the site is done
     "autopilot_settle": 15,
