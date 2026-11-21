@@ -4,6 +4,7 @@ Each tick takes ONE screenshot and decides, in priority order:
   1. danger in local / on grid   -> recall drones, dock, wait, undock and
                                     warp straight to a new site (drones are
                                     launched only after landing there)
+     a dreadnought (STOP_ON_DANGER) -> dock and END the script for this character
   2. a rat is applying ewar      -> lock it and send drones
   3. boss wreck (once per site)  -> bookmark it
   4. drones idle                 -> count; after N ticks lock remaining
@@ -29,10 +30,11 @@ class Ratting:
         self.limit = cfg.TIMING["idle_ticks_limit"]
         self.pending = None             # "undock" / "site": try again at pending_at
         self.pending_at = 0.0
+        self.stopped = False            # docked for good (e.g. a dreadnought showed up)
 
     def run(self):
         self.a.log("ratting started")
-        while True:
+        while not self.stopped:
             try:
                 self.tick()
             except FocusError as e:
@@ -45,13 +47,15 @@ class Ratting:
         hit = s.find_any(self.cfg.DANGER)
         if hit:
             self.a.log(f"DANGER: {hit.name} ({hit.score:.2f})")
+            self.a.last_danger = hit.name
             self.handle("danger")
             return
 
         hit = s.find_any(self.cfg.EWAR)
         if hit:
             self.a.log(f"ewar on us: {hit.name}")
-            self.a.lock_and_engage(hit)
+            if self.a.lock_and_engage(hit) == "danger":
+                self.handle("danger")
             return
 
         if self.pending:                            # undock / warp that couldn't happen yet
@@ -76,7 +80,9 @@ class Ratting:
         targets = self.screen.grab().find_all(self.cfg.UNLOCKED)
         if targets:
             for t in targets:
-                self.a.lock_and_engage(t)
+                if self.a.lock_and_engage(t) == "danger":
+                    self.handle("danger")           # stop locking, run
+                    return
             return
 
         self.a.log("site cleared - changing site")
@@ -97,6 +103,15 @@ class Ratting:
         land there); repeats if the same happens again."""
         t = self.cfg.TIMING
         while result != "ok":
+            if result == "danger" and self.a.last_danger in self.cfg.STOP_ON_DANGER:
+                beep(500)
+                self.a.log(f"{self.a.last_danger.upper()} detected - docking and ending the script")
+                if self.a.flee(0):
+                    self.stopped = True
+                    self.a.log("docked - script ended for this character (no undock)")
+                else:
+                    self.a.log("could not dock - will try again next tick")
+                return
             if result in ("danger", "no_orbit", "no_drones"):
                 beep()
                 self.a.log({"danger": "DANGER - running to station",

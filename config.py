@@ -144,12 +144,14 @@ TEMPLATES = {
     "safe_station":  ("target_structure(1).png", 0.80, False, None),
     "undock":        ("undock.png", 0.70, False, None),
     "rat_site":      ("rat_site(A).png", 0.70, False, None),
-    "warp_to":       ("wrap_to_10.png", 0.65, False, None),
+    "warp_to":       ("wrap_to_30.png", 0.65, False, None),
     "orbit_point":   ("orbit_point_new.png", 0.85, False, None),
     "orbiting":      ("orbiting.png", 0.80, False, None),    # HUD text after W
     "target_gate":   ("target_gate.png", 0.70, True, None),
 }
 
-DANGER = ["enemy_red", "enemy_neutral", "enemy_orange", "dread", "warp_bubble"]
+DANGER = ["dread", "enemy_red", "enemy_neutral", "enemy_orange", "warp_bubble"]   # dread first: it ends the script
+# Seeing one of these: dock and END the script for that character (no undock).
+STOP_ON_DANGER = ["dread"]
 EWAR = ["ewar_neut", "ewar_web", "ewar_disrupt", "ewar_paint"]
 UNLOCKED = ["unlocked_1", "unlocked_2", "unlocked_3"]

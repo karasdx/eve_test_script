@@ -43,6 +43,7 @@ class Actions:
         self.lock = lock or InputLock()
         self.name = name
         self.danger = list(danger)      # templates that mean "run" (config.DANGER)
+        self.last_danger = None         # name of the last danger template seen
         self.priority = 0
 
     def log(self, msg):
@@ -111,8 +112,15 @@ class Actions:
         return self.screen.grab().find(name)
 
     # ---- danger -------------------------------------------------------
+    def spot_danger(self, s):
+        """Danger match on screenshot s (or None); remembers which one it was."""
+        hit = s.find_any(self.danger) if self.danger else None
+        if hit:
+            self.last_danger = hit.name
+        return hit
+
     def danger_on_screen(self):
-        return self.screen.grab().find_any(self.danger) if self.danger else None
+        return self.spot_danger(self.screen.grab())
 
     def watch(self, seconds):
         """Wait, checking for danger the whole time. Returns the danger match
@@ -130,7 +138,7 @@ class Actions:
         deadline = time.time() + seconds
         while True:
             s = self.screen.grab()
-            hit = s.find_any(self.danger) if self.danger else None
+            hit = self.spot_danger(s)
             if hit:
                 return "danger", hit
             m = s.find(name)
@@ -167,7 +175,7 @@ class Actions:
         deadline = time.time() + seconds
         while True:
             s = self.screen.grab()
-            if watch_danger and self.danger and s.find_any(self.danger):
+            if watch_danger and self.spot_danger(s):
                 return "danger"
             if self.drones_state(s) == want:
                 return want
@@ -188,10 +196,14 @@ class Actions:
         return "failed"
 
     def lock_and_engage(self, match):
+        """Ctrl+click, wait for the lock (watching local the whole time), send
+        drones. Returns 'danger' at once if a hostile shows up, else 'ok'."""
         self.click(match, modifier=self.keys["lock_modifier"])
-        time.sleep(self.t["lock_target"])          # no input lock held while waiting
+        if self.watch(self.t["lock_target"]):       # no input lock held while waiting
+            return "danger"
         self.key("drones_engage")
         self.log(f"drones engaging {match.name}")
+        return "ok"
 
     def bookmark(self):
         with self.input():                          # dialog must not lose focus
@@ -210,7 +222,7 @@ class Actions:
         deadline = time.time() + self.t["warp_timeout"]
         while time.time() < deadline:
             s = self.screen.grab()
-            danger = danger or (s.find_any(self.danger) if self.danger else None)
+            danger = danger or self.spot_danger(s)
             if s.find("warping"):
                 started = True
             elif started:
@@ -241,10 +253,10 @@ class Actions:
             return False
 
         def start():
-            with self.input():                      # one burst: select, prop, align, recall
+            with self.input():                      # one burst: select, ALIGN first, prop, recall
                 self.ctl.click(*station.center)
-                self.ctl.hotkey(*self.keys["prop_module"])
                 self.ctl.hotkey(*self.keys["approach"])
+                self.ctl.hotkey(*self.keys["prop_module"])
                 if recall:
                     self.ctl.hotkey(*self.keys["recall_drones"])
         self.retry(start)
@@ -349,8 +361,18 @@ class Actions:
                         self.ctl.click(*item.center)
                     return item is not None
             if not self.retry(warp):
-                self.launch_drones()                  # no warp: just fight here
-                return "no_menu"
+                # menu missing: right-click the site ONE more time, then give up
+                self.log('"Warp to" not found - right-clicking the site once more')
+                site = self.find_fresh("rat_site") or site
+                if not self.retry(warp):
+                    # still no "Warp to": close the right-click menu, then fight here
+                    def close_menu():
+                        with self.input():
+                            self.ctl.hotkey("esc")
+                    self.retry(close_menu)
+                    self.log("still no warp - closed the menu (Esc), launching drones here")
+                    self.launch_drones()
+                    return "no_menu"
             self.log("warping to new site")
 
             _, seen = self.wait_for_warp()          # landed + after_warp seconds
