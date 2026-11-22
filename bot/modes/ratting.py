@@ -34,6 +34,11 @@ class Ratting:
 
     def run(self):
         self.a.log("ratting started")
+        home = self.a.find_home()
+        if home:
+            self.a.log(f"dock structure in this system: {home} - will dock there")
+        else:
+            self.a.log("no dockable structure in the overview yet - will look again when docking")
         while not self.stopped:
             try:
                 self.tick()

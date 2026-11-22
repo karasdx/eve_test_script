@@ -141,7 +141,12 @@ TEMPLATES = {
     "unlocked_2":    ("unlocked_target_1.png", 0.65, False, None),
     "unlocked_3":    ("unlocked_target_2.png", 0.65, False, None),
     # navigation
-    "safe_station":  ("target_structure(1).png", 0.80, False, None),
+    # dockable structures as they look in the overview (one per structure type)
+    "safe_station":   ("target_structure(1).png", 0.80, False, None),
+    "safe_station_2": ("target_structure.png", 0.80, False, None),
+    "safe_station_3": ("target_structure(2).png", 0.80, False, None),
+    "safe_station_4": ("target_structure(3).png", 0.80, False, None),
+    "safe_station_5": ("target_structure(4).png", 0.80, False, None),
     "undock":        ("undock.png", 0.70, False, None),
     "rat_site":      ("rat_site(A).png", 0.70, False, None),
     "warp_to":       ("wrap_to_30.png", 0.65, False, None),
@@ -152,6 +157,10 @@ TEMPLATES = {
 
 DANGER = ["dread", "enemy_red", "enemy_neutral", "enemy_orange", "warp_bubble"]   # dread first: it ends the script
 # Seeing one of these: dock and END the script for that character (no undock).
+# Structures we can dock at. At start-up the bot checks which one is in the
+# overview and docks there from then on (the others are only a fallback).
+SAFE_STATIONS = ["safe_station", "safe_station_2", "safe_station_3",
+                 "safe_station_4", "safe_station_5"]
 STOP_ON_DANGER = ["dread"]
 EWAR = ["ewar_neut", "ewar_web", "ewar_disrupt", "ewar_paint"]
 UNLOCKED = ["unlocked_1", "unlocked_2", "unlocked_3"]

@@ -179,7 +179,7 @@ def main():
                             config.MOUSE_MOVE_SECONDS, config.USE_DIRECTINPUT)
         actions = Actions(Screen(windows[title], templates), controls,
                           config.KEYS, config.TIMING, lock=lock, name=name,
-                          danger=config.DANGER)
+                          danger=config.DANGER, safe_stations=config.SAFE_STATIONS)
         runnables.append((name, MODES[mode](actions, config).run))
 
     print("Running", ", ".join(f"{n} ({m})" for (n, _), (_, m) in zip(runnables, bots)))

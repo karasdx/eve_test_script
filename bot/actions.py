@@ -35,7 +35,8 @@ def log(msg, name=""):
 
 
 class Actions:
-    def __init__(self, screen, controls, keys, timing, lock=None, name="", danger=()):
+    def __init__(self, screen, controls, keys, timing, lock=None, name="", danger=(),
+                 safe_stations=("safe_station",)):
         self.screen = screen
         self.ctl = controls
         self.keys = keys
@@ -44,6 +45,8 @@ class Actions:
         self.name = name
         self.danger = list(danger)      # templates that mean "run" (config.DANGER)
         self.last_danger = None         # name of the last danger template seen
+        self.safe_stations = list(safe_stations)  # dockable structure templates
+        self.home = None                # the one found in this system's overview
         self.priority = 0
 
     def log(self, msg):
@@ -241,13 +244,35 @@ class Actions:
     def is_docked(self):
         return self.find_fresh("undock") is not None
 
+    def find_home(self):
+        """Look in the overview for a structure we can dock at and remember it.
+        Returns its template name, or None if none is visible."""
+        found = self.screen.grab().find_all(self.safe_stations)
+        if not found:
+            self.home = None
+            return None
+        self.home = max(found, key=lambda m: m.score).name
+        return self.home
+
+    def find_station(self):
+        """The structure to dock at: the remembered one first, then the others."""
+        s = self.screen.grab()
+        order = ([self.home] if self.home else []) + [n for n in self.safe_stations if n != self.home]
+        for name in order:
+            m = s.find(name)
+            if m:
+                if self.home and name != self.home:
+                    self.log(f"{self.home} not in overview - docking at {name} instead")
+                return m
+        return None
+
     def dock_at_safe_station(self, recall=True):
         """Align to the safe station and recall drones at the same time, wait
         until the drones are home (0/5), then warp + dock. Confirms we really
         are docked (undock button visible), pressing dock again if needed."""
-        station = self.find_fresh("safe_station")
+        station = self.find_station()
         if not station:
-            self.log("safe station not found in overview!")
+            self.log("no dockable structure found in overview!")
             if recall:
                 self.recall_drones()
             return False
