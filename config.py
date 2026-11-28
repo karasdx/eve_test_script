@@ -26,8 +26,13 @@ IMAGES_UI_SCALE = 150       # the UI scaling the pictures in images/ were taken 
 
 # Small icons whose size on screen can be a pixel or two off: they are also
 # searched at these sizes (x the picture size) and the best one counts.
-MULTI_SIZE = ["enemy_red", "enemy_neutral", "enemy_orange", "dread"]
-SIZE_FACTORS = (0.8, 0.9, 1.1, 1.2, 1.3)
+_ICON_SIZES = (0.8, 0.9, 1.1, 1.2, 1.3)
+MULTI_SIZE = {
+    "enemy_red": _ICON_SIZES, "enemy_neutral": _ICON_SIZES,
+    "enemy_orange": _ICON_SIZES, "dread": _ICON_SIZES,
+    # menu text: finer steps (only searched next to the right-click, so cheap)
+    "warp_to": (0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5),
+}
 
 # --------------------------------------------------------------------------
 # Characters live in characters.txt (one per line: short name = character name).

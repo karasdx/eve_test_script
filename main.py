@@ -156,7 +156,7 @@ def main():
     cv2.setNumThreads(1 if len(bots) > 1 else config.CV_THREADS)
     templates = load_templates(config.IMAGE_DIR, config.TEMPLATES,
                                config.UI_SCALE, config.IMAGES_UI_SCALE,
-                               config.MULTI_SIZE, config.SIZE_FACTORS)
+                               config.MULTI_SIZE)
 
     windows = {title: find_window(title) for title, _ in bots}
     warn_layout(list(windows.values()))

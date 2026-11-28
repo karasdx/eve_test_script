@@ -12,9 +12,12 @@ import sys
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 from .input_lock import SITE, URGENT, InputLock
 from .window import FocusError, focus, is_active
+
+DEBUG_DIR = Path(__file__).resolve().parent.parent / "debug"    # screenshots saved when something is not found
 
 _print_lock = threading.Lock()
 
@@ -393,8 +396,10 @@ class Actions:
                     item = s.find("warp_to", near=(sx, sy, 450, 500))
                     if not item:
                         best = s.find("warp_to", threshold=0, near=(sx, sy, 450, 500))
+                        shot = s.save_around(DEBUG_DIR / f"warp_menu_{time.strftime('%H%M%S')}.png",
+                                             sx, sy, 450, 500)
                         self.log(f'"Warp to 30 km" not in the menu (best {best.score if best else 0:.2f}, '
-                                 f'needed {self.screen.templates["warp_to"].threshold:.2f})')
+                                 f'needed {self.screen.templates["warp_to"].threshold:.2f}) - saved {shot}')
                     if item and self.warp_digits:
                         digits = s.part_score(item, *self.warp_digits)
                         if digits < self.warp_digits_min:

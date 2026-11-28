@@ -55,15 +55,15 @@ class Match:
 
 
 def load_templates(image_dir, specs, ui_scale=100, images_scale=100,
-                   multi_size=(), size_factors=()):
+                   multi_size=None):
     """Load every template, sized for the game's UI scaling.
 
     ui_scale     : the client's UI scaling in %, e.g. 100 / 125 / 150
     images_scale : the UI scaling the pictures in image_dir were taken at
     A picture in image_dir/<ui_scale>/ (e.g. images/125/drone.png) is used
     as-is; otherwise the normal picture is resized by ui_scale / images_scale.
-    multi_size   : names of small icons that are also searched at the sizes in
-                   size_factors (a 1-pixel size difference ruins a tiny icon).
+    multi_size   : {name: size factors} - pictures also searched at those sizes
+                   (a 1-pixel size difference ruins a tiny icon or a line of text).
     """
     factor = ui_scale / images_scale
     own_dir = image_dir / str(ui_scale)
@@ -82,10 +82,10 @@ def load_templates(image_dir, specs, ui_scale=100, images_scale=100,
                              interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC)
         gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
         variants = []
-        if name in multi_size:
+        if multi_size and name in multi_size:
             h, w = bgr.shape[:2]
             seen = {(w, h)}
-            for k in size_factors:
+            for k in multi_size[name]:
                 size = (max(1, round(w * k)), max(1, round(h * k)))
                 if size in seen:
                     continue
@@ -183,15 +183,27 @@ class Screen:
         """How well one slice of the template (x0..x1 = fractions of its width,
         e.g. the digits of "30 km") matches the screen at an existing match."""
         t = self.templates[match.name]
-        pat = t.gray
+        sizes = [g for _, g in t.shapes() if (g.shape[1], g.shape[0]) == (match.w, match.h)]
+        if not sizes:
+            return 0.0
+        pat = sizes[0]
         a, b = int(x0 * pat.shape[1]), int(round(x1 * pat.shape[1]))
-        if (match.w, match.h) != (pat.shape[1], pat.shape[0]) or b - a < 2:
+        if b - a < 2:
             return 0.0
         x, y = match.x - self.left, match.y - self.top
         found = self.gray[y:y + match.h, x + a:x + b]
         if found.shape != pat[:, a:b].shape:
             return 0.0
         return float(cv2.matchTemplate(found, pat[:, a:b], cv2.TM_CCOEFF_NORMED).max())
+
+    def save_around(self, path, x, y, rx, ry):
+        """Save the part of the last screenshot around screen point x, y."""
+        H, W = self.bgr.shape[:2]
+        cx, cy = int(x - self.left), int(y - self.top)
+        crop = self.bgr[max(0, cy - ry):min(H, cy + ry), max(0, cx - rx):min(W, cx + rx)]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        cv2.imwrite(str(path), crop)
+        return path
 
     def find_any(self, names):
         """First template in the list that is on screen (priority order)."""
