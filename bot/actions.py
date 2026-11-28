@@ -36,7 +36,7 @@ def log(msg, name=""):
 
 class Actions:
     def __init__(self, screen, controls, keys, timing, lock=None, name="", danger=(),
-                 safe_stations=("safe_station",)):
+                 safe_stations=("safe_station",), warp_digits=None, warp_digits_min=0.90):
         self.screen = screen
         self.ctl = controls
         self.keys = keys
@@ -47,6 +47,8 @@ class Actions:
         self.last_danger = None         # name of the last danger template seen
         self.safe_stations = list(safe_stations)  # dockable structure templates
         self.home = None                # the one found in this system's overview
+        self.warp_digits = warp_digits  # slice of the "Warp to" picture with the "30"
+        self.warp_digits_min = warp_digits_min
         self.priority = 0
 
     def log(self, msg):
@@ -383,7 +385,14 @@ class Actions:
                     time.sleep(self.t["menu_open"])
                     # only look in the menu that just opened next to the site
                     sx, sy = site.center
-                    item = self.screen.grab().find("warp_to", near=(sx, sy, 450, 500))
+                    s = self.screen.grab()
+                    item = s.find("warp_to", near=(sx, sy, 450, 500))
+                    if item and self.warp_digits:
+                        digits = s.part_score(item, *self.warp_digits)
+                        if digits < self.warp_digits_min:
+                            self.log(f'menu line looks like "Warp to" ({item.score:.2f}) but not 30 km '
+                                     f'(number {digits:.2f}) - not clicking')
+                            item = None
                     if item:
                         self.log(f'"Warp to 30 km" found ({item.score:.2f}) - clicking it')
                         self.ctl.click(*item.center)

@@ -179,6 +179,20 @@ class Screen:
                 return None
         return Match(name, self.left + ox + x, self.top + oy + y, tw, th, float(score))
 
+    def part_score(self, match, x0, x1):
+        """How well one slice of the template (x0..x1 = fractions of its width,
+        e.g. the digits of "30 km") matches the screen at an existing match."""
+        t = self.templates[match.name]
+        pat = t.gray
+        a, b = int(x0 * pat.shape[1]), int(round(x1 * pat.shape[1]))
+        if (match.w, match.h) != (pat.shape[1], pat.shape[0]) or b - a < 2:
+            return 0.0
+        x, y = match.x - self.left, match.y - self.top
+        found = self.gray[y:y + match.h, x + a:x + b]
+        if found.shape != pat[:, a:b].shape:
+            return 0.0
+        return float(cv2.matchTemplate(found, pat[:, a:b], cv2.TM_CCOEFF_NORMED).max())
+
     def find_any(self, names):
         """First template in the list that is on screen (priority order)."""
         for name in names:
