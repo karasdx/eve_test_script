@@ -2,42 +2,62 @@
 
 Open the windows you care about (local, overview, drones, a rat site) so the
 icons are visible, then run:  python main.py calibrate --profile surt
-It also tests which UI scaling (100 / 125 / 150 %) fits the pictures best.
+It also sweeps UI scalings (60-160 %) to find which one fits the pictures best.
 """
 from ..vision import load_templates
 
 
-def detect_scale(screen, cfg, scales=(100, 125, 150)):
-    """Try each UI scaling against the current screen and recommend one."""
+def _score_all(screen, cfg, scale):
+    screen.templates = load_templates(cfg.IMAGE_DIR, cfg.TEMPLATES, scale, cfg.IMAGES_UI_SCALE)
+    scores = {}
+    for name, t in screen.templates.items():
+        m = screen.find(name, threshold=-1)
+        scores[name] = (m.score if m else 0.0, t.threshold)
+    found = sum(sc >= th for sc, th in scores.values())
+    top = sorted((sc for sc, _ in scores.values()), reverse=True)[:5]
+    return found, sum(top) / len(top), scores
+
+
+def detect_scale(screen, cfg, lo=60, hi=160, step=5):
+    """Sweep UI scalings from lo% to hi% against the current screen, recommend
+    the best one, and show how well every picture matches at that scaling."""
     screen.grab()
     original = screen.templates
-    results = []
     print("UI scaling test (needs some icons on screen: local, overview, drones...)")
     try:
-        for scale in scales:
-            screen.templates = load_templates(cfg.IMAGE_DIR, cfg.TEMPLATES,
-                                              scale, cfg.IMAGES_UI_SCALE)
-            found, best = 0, []
-            for name, t in screen.templates.items():
-                m = screen.find(name, threshold=-1)
-                score = m.score if m else 0.0
-                found += score >= t.threshold
-                best.append(score)
-            top = sorted(best, reverse=True)[:5]
-            avg = sum(top) / len(top)
+        results = []
+        for scale in range(lo, hi + 1, step):
+            found, avg, _ = _score_all(screen, cfg, scale)
             results.append((found, avg, scale))
             print(f"  {scale:3d}%: {found:2d} icons found, best scores avg {avg:.2f}")
+        found, avg, best = max(results)
+        # refine around the best value in 1% steps
+        for scale in range(best - step + 1, best + step):
+            f, a, _ = _score_all(screen, cfg, scale)
+            if (f, a) > (found, avg):
+                found, avg, best = f, a, scale
+        _, _, scores = _score_all(screen, cfg, best)
     finally:
         screen.templates = original
-    found, avg, scale = max(results)
+
     if found == 0:
         print("  no icons recognised at any scaling - open local / overview / drones and retry")
-    elif scale == cfg.UI_SCALE:
-        print(f"  -> UI_SCALE = {scale} in config.py is right")
-    else:
-        print(f"  -> set UI_SCALE = {scale} in config.py (it is {cfg.UI_SCALE} now)")
+        print()
+        return cfg.UI_SCALE
     print()
-    return scale
+    print(f"  best: {best}%  ({found} icons found)")
+    print("  " + ("-> UI_SCALE in config.py is right" if best == cfg.UI_SCALE
+                  else f"-> set UI_SCALE = {best} in config.py (it is {cfg.UI_SCALE} now)"))
+    print()
+    print(f"  every picture at {best}% (score / needed):")
+    for name, (sc, th) in sorted(scores.items(), key=lambda kv: kv[1][0], reverse=True):
+        mark = "ok " if sc >= th else "-- "
+        print(f"    {mark}{name:16s} {sc:.2f} / {th:.2f}")
+    print("  '--' = not on screen now, OR the picture doesn't fit at this scaling.")
+    print("  If an icon IS on screen but shows '--', take a new screenshot of it at")
+    print(f"  your scaling and save it in images/{best}/ with the same file name.")
+    print()
+    return best
 
 
 def calibrate(screen, templates, pad=0.08):

@@ -17,7 +17,7 @@ IMAGE_DIR = Path(__file__).parent / "images"
 # --------------------------------------------------------------------------
 # UI scaling (EVE: Settings > Display & Graphics > UI Scaling)
 # --------------------------------------------------------------------------
-UI_SCALE = 150              # your clients' UI scaling in %: 100, 125 or 150
+UI_SCALE = 100              # your clients' UI scaling in %: 100, 125, 150 (calibrate can suggest an exact value)
 IMAGES_UI_SCALE = 150       # the UI scaling the pictures in images/ were taken at
 # The pictures are resized by UI_SCALE / IMAGES_UI_SCALE when the bot starts.
 # For best accuracy put screenshots taken at that scaling in images/125/ or
