@@ -9,3 +9,5 @@ scarlett = Scarlettt Tivianne
 cez = Cez McNez
 luck = luck Zhycnu
 zhycnu = Zhycnu Lucky
+myeveass = myeveass
+six = Six Left
