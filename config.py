@@ -24,6 +24,11 @@ IMAGES_UI_SCALE = 150       # the UI scaling the pictures in images/ were taken 
 # images/150/ (same file names) - those are used as-is instead of resizing.
 # Not sure which scaling the pictures are at? Run calibrate: it tests each one.
 
+# Small icons whose size on screen can be a pixel or two off: they are also
+# searched at these sizes (x the picture size) and the best one counts.
+MULTI_SIZE = ["enemy_red", "enemy_neutral", "enemy_orange", "dread"]
+SIZE_FACTORS = (0.8, 0.9, 1.1, 1.2, 1.3)
+
 # --------------------------------------------------------------------------
 # Characters live in characters.txt (one per line: short name = character name).
 # The first one is the default. Pick one with:  python main.py rat --profile surt
@@ -137,9 +142,9 @@ TEMPLATES = {
     "boss_wreck":    ("boss_wreck(A).png", 0.82, False, None),
     "warping":       ("warping.png", 0.80, False, None),
     # targets
-    "unlocked_1":    ("unlocked_target.png", 0.65, False, None),
-    "unlocked_2":    ("unlocked_target_1.png", 0.65, False, None),
-    "unlocked_3":    ("unlocked_target_2.png", 0.65, False, None),
+    "unlocked_1":    ("unlocked_target.png", 0.80, False, None),
+    "unlocked_2":    ("unlocked_target_1.png", 0.80, False, None),
+    "unlocked_3":    ("unlocked_target_2.png", 0.80, False, None),
     # navigation
     # dockable structures as they look in the overview (one per structure type)
     "safe_station":   ("target_structure(1).png", 0.80, False, None),

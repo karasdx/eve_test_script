@@ -16,6 +16,9 @@ import cv2
 import numpy as np
 
 
+COLOUR_TOLERANCE = 45      # colour templates: max difference of the average B/G/R
+
+
 @dataclass
 class Template:
     name: str
@@ -24,6 +27,12 @@ class Template:
     threshold: float
     colour: bool
     region: tuple | None
+    variants: list = None       # extra (bgr, gray) copies at other sizes
+
+    def shapes(self):
+        yield self.bgr, self.gray
+        for v in self.variants or ():
+            yield v
 
     @property
     def size(self):
@@ -45,13 +54,16 @@ class Match:
         return self.x + self.w // 2, self.y + self.h // 2
 
 
-def load_templates(image_dir, specs, ui_scale=100, images_scale=100):
+def load_templates(image_dir, specs, ui_scale=100, images_scale=100,
+                   multi_size=(), size_factors=()):
     """Load every template, sized for the game's UI scaling.
 
     ui_scale     : the client's UI scaling in %, e.g. 100 / 125 / 150
     images_scale : the UI scaling the pictures in image_dir were taken at
     A picture in image_dir/<ui_scale>/ (e.g. images/125/drone.png) is used
     as-is; otherwise the normal picture is resized by ui_scale / images_scale.
+    multi_size   : names of small icons that are also searched at the sizes in
+                   size_factors (a 1-pixel size difference ruins a tiny icon).
     """
     factor = ui_scale / images_scale
     own_dir = image_dir / str(ui_scale)
@@ -69,7 +81,18 @@ def load_templates(image_dir, specs, ui_scale=100, images_scale=100):
             bgr = cv2.resize(bgr, (max(1, round(w * f)), max(1, round(h * f))),
                              interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC)
         gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-        templates[name] = Template(name, bgr, gray, threshold, colour, region)
+        variants = []
+        if name in multi_size:
+            h, w = bgr.shape[:2]
+            seen = {(w, h)}
+            for k in size_factors:
+                size = (max(1, round(w * k)), max(1, round(h * k)))
+                if size in seen:
+                    continue
+                seen.add(size)
+                v = cv2.resize(bgr, size, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+                variants.append((v, cv2.cvtColor(v, cv2.COLOR_BGR2GRAY)))
+        templates[name] = Template(name, bgr, gray, threshold, colour, region, variants)
     if missing:
         raise SystemExit("Missing template images:\n  " + "\n  ".join(missing))
     return templates
@@ -120,7 +143,6 @@ class Screen:
         near=(x, y, rx, ry): only search within rx/ry pixels of screen point x, y."""
         t = self.templates[name]
         img = self.bgr if t.colour else self.gray
-        pat = t.bgr if t.colour else t.gray
 
         ox = oy = 0
         if near:
@@ -135,14 +157,26 @@ class Screen:
             ox, oy = int(x0 * W), int(y0 * H)
             img = img[oy:int(y1 * H), ox:int(x1 * W)]
 
-        th, tw = pat.shape[:2]
-        if img.shape[0] < th or img.shape[1] < tw:
+        best = None
+        for pbgr, pgray in t.shapes():
+            pat = pbgr if t.colour else pgray
+            th, tw = pat.shape[:2]
+            if img.shape[0] < th or img.shape[1] < tw:
+                continue
+            result = cv2.matchTemplate(img, pat, cv2.TM_CCOEFF_NORMED)
+            _, score, _, (x, y) = cv2.minMaxLoc(result)
+            if best is None or score > best[0]:
+                best = (score, x, y, tw, th, pat)
+        if best is None:
             return None
-
-        result = cv2.matchTemplate(img, pat, cv2.TM_CCOEFF_NORMED)
-        _, score, _, (x, y) = cv2.minMaxLoc(result)
+        score, x, y, tw, th, pat = best
         if score < (t.threshold if threshold is None else threshold):
             return None
+        if t.colour and threshold != -1:
+            # the match ignores the overall hue (purple looks like red) - check it
+            found = img[y:y + th, x:x + tw].reshape(-1, 3).mean(axis=0)
+            if np.abs(found - pat.reshape(-1, 3).mean(axis=0)).max() > COLOUR_TOLERANCE:
+                return None
         return Match(name, self.left + ox + x, self.top + oy + y, tw, th, float(score))
 
     def find_any(self, names):
