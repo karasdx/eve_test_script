@@ -115,14 +115,21 @@ class Screen:
         return self._gray
 
     # ---- search -------------------------------------------------------
-    def find(self, name, threshold=None):
-        """Best match for one template, or None."""
+    def find(self, name, threshold=None, near=None):
+        """Best match for one template, or None.
+        near=(x, y, rx, ry): only search within rx/ry pixels of screen point x, y."""
         t = self.templates[name]
         img = self.bgr if t.colour else self.gray
         pat = t.bgr if t.colour else t.gray
 
         ox = oy = 0
-        if t.region:
+        if near:
+            H, W = img.shape[:2]
+            x, y, rx, ry = near
+            cx, cy = int(x - self.left), int(y - self.top)
+            ox, oy = max(0, cx - rx), max(0, cy - ry)
+            img = img[oy:min(H, cy + ry), ox:min(W, cx + rx)]
+        elif t.region:
             H, W = img.shape[:2]
             x0, y0, x1, y1 = t.region
             ox, oy = int(x0 * W), int(y0 * H)

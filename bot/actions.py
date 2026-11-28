@@ -381,8 +381,11 @@ class Actions:
                 with self.input():
                     self.ctl.click(*site.center, button="right")
                     time.sleep(self.t["menu_open"])
-                    item = self.find_fresh("warp_to")
+                    # only look in the menu that just opened next to the site
+                    sx, sy = site.center
+                    item = self.screen.grab().find("warp_to", near=(sx, sy, 450, 500))
                     if item:
+                        self.log(f'"Warp to 30 km" found ({item.score:.2f}) - clicking it')
                         self.ctl.click(*item.center)
                     return item is not None
             if not self.retry(warp):
