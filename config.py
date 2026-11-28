@@ -110,6 +110,7 @@ TIMING = {
     "warp_poll": 0.5,           # how often to check the "warping" image
     "after_warp": 3,            # after "warping" disappears, wait this long, then orbit + drones
     "warp_timeout": 180,
+    "step_wait": 1,             # changing site: pause between each step (click, key, ...)
     "menu_open": 1,             # after right-clicking the site, wait this long, then click "Warp to"
     "recall_wait": 10,          # wait this long for (0/5) after Shift+R, then press it again (3 tries)
     "idle_ticks_limit": 20,     # ticks of idle drones before checking the site is done
@@ -154,7 +155,7 @@ TEMPLATES = {
     "safe_station_5": ("target_structure(4).png", 0.80, False, None),
     "undock":        ("undock.png", 0.70, False, None),
     "rat_site":      ("rat_site(A).png", 0.70, False, None),
-    "warp_to":       ("wrap_to_30.png", 0.90, False, None),   # only next to the right-click; the "30" is checked too (WARP_DIGITS)
+    "warp_to":       ("wrap_to_30.png", 0.80, False, None),   # only next to the right-click; the "30" is checked too (WARP_DIGITS)
     "orbit_point":   ("orbit_point_new.png", 0.85, False, None),
     "orbiting":      ("orbiting.png", 0.80, False, None),    # HUD text after W
     "target_gate":   ("target_gate.png", 0.70, True, None),
@@ -163,7 +164,7 @@ TEMPLATES = {
 # "Warp to" menu line: the part of the picture holding the number "30"
 # (fractions of its width). It must match this well, so "10 km"/"20 km" lines are skipped.
 WARP_DIGITS = (0.46, 0.66)
-WARP_DIGITS_MIN = 0.90
+WARP_DIGITS_MIN = 0.80
 
 DANGER = ["dread", "enemy_red", "enemy_neutral", "enemy_orange", "warp_bubble"]   # dread first: it ends the script
 # Seeing one of these: dock and END the script for that character (no undock).

@@ -366,11 +366,15 @@ class Actions:
         Returns 'ok', 'danger', 'no_site', 'no_menu', 'no_orbit' or 'no_drones'.
         On 'no_menu' the drones are launched (no further warp attempts);
         on 'no_site' they are relaunched if they were out."""
+        def step():                                 # pause between the steps of a site change
+            time.sleep(self.t["step_wait"])
+
         with self.operation(SITE):
             if recall:
                 home = self.recall_drones()         # waits for (0/5)
                 if self.watch(0 if home else self.t["drones_return"]):
                     return "danger"
+                step()
 
             site = self.find_fresh("rat_site")
             if not site:
@@ -387,6 +391,10 @@ class Actions:
                     sx, sy = site.center
                     s = self.screen.grab()
                     item = s.find("warp_to", near=(sx, sy, 450, 500))
+                    if not item:
+                        best = s.find("warp_to", threshold=0, near=(sx, sy, 450, 500))
+                        self.log(f'"Warp to 30 km" not in the menu (best {best.score if best else 0:.2f}, '
+                                 f'needed {self.screen.templates["warp_to"].threshold:.2f})')
                     if item and self.warp_digits:
                         digits = s.part_score(item, *self.warp_digits)
                         if digits < self.warp_digits_min:
@@ -395,11 +403,14 @@ class Actions:
                             item = None
                     if item:
                         self.log(f'"Warp to 30 km" found ({item.score:.2f}) - clicking it')
+                        step()
                         self.ctl.click(*item.center)
                     return item is not None
+            step()
             if not self.retry(warp):
                 # menu missing: right-click the site ONE more time, then give up
                 self.log('"Warp to" not found - right-clicking the site once more')
+                step()
                 site = self.find_fresh("rat_site") or site
                 if not self.retry(warp):
                     # still no "Warp to": fight here
@@ -419,12 +430,16 @@ class Actions:
             if state == "timeout":
                 return "no_orbit"
 
-            def arrive():                           # one burst, nothing in between
+            def arrive():                           # one burst, no other client in between
                 with self.input():
                     self.ctl.click(*orbit.center)
+                    step()
                     self.ctl.hotkey(*self.keys["orbit"])
+                    step()
                     self.ctl.hotkey(*self.keys["prop_module"])
+                    step()
                     self.ctl.hotkey(*self.keys["launch_drones"])
+            step()
             self.retry(arrive)
 
             result = self.launch_drones(already_pressed=True)
