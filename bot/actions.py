@@ -389,15 +389,29 @@ class Actions:
             def warp():
                 with self.input():
                     self.ctl.click(*site.center, button="right")
-                    time.sleep(self.t["menu_open"])
-                    # only look in the menu that just opened next to the site
+                    # look right away, then keep looking until menu_open has passed
+                    # (only in the menu that just opened next to the site)
                     sx, sy = site.center
-                    s = self.screen.grab()
-                    item = s.find("warp_to", near=(sx, sy, 450, 500))
+                    box = (sx, sy, 450, 500)
+                    end = time.time() + self.t["menu_open"]
+                    first, best = None, None
+                    while True:
+                        s = self.screen.grab()
+                        if first is None:       # screenshot right after the right-click
+                            first = s.bgr.copy()
+                        item = s.find("warp_to", near=box)
+                        if item or time.time() >= end:
+                            break
+                        b = s.find("warp_to", threshold=0, near=box)
+                        if b and (best is None or b.score > best.score):
+                            best = b
+                        time.sleep(0.1)
                     if not item:
-                        best = s.find("warp_to", threshold=0, near=(sx, sy, 450, 500))
-                        shot = s.save_around(DEBUG_DIR / f"warp_menu_{time.strftime('%H%M%S')}.png",
-                                             sx, sy, 450, 500)
+                        b = s.find("warp_to", threshold=0, near=box)
+                        if b and (best is None or b.score > best.score):
+                            best = b
+                        s.bgr = first           # save the one taken right after the right-click
+                        shot = s.save_around(DEBUG_DIR / f"warp_menu_{time.strftime('%H%M%S')}.png", *box)
                         self.log(f'"Warp to 30 km" not in the menu (best {best.score if best else 0:.2f}, '
                                  f'needed {self.screen.templates["warp_to"].threshold:.2f}) - saved {shot}')
                     if item and self.warp_digits:
