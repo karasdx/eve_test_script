@@ -154,7 +154,7 @@ TEMPLATES = {
     "safe_station_5": ("target_structure(4).png", 0.80, False, None),
     "undock":        ("undock.png", 0.70, False, None),
     "rat_site":      ("rat_site(A).png", 0.70, False, None),
-    "warp_to":       ("wrap_to_30.png", 0.96, False, None),   # only next to the right-click; high: "10 km" scores ~0.95
+    "warp_to":       ("wrap_to_30.png", 0.90, False, None),   # only next to the right-click; high: "10 km" scores ~0.95
     "orbit_point":   ("orbit_point_new.png", 0.85, False, None),
     "orbiting":      ("orbiting.png", 0.80, False, None),    # HUD text after W
     "target_gate":   ("target_gate.png", 0.70, True, None),
