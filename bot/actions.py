@@ -393,12 +393,8 @@ class Actions:
                 self.log('"Warp to" not found - right-clicking the site once more')
                 site = self.find_fresh("rat_site") or site
                 if not self.retry(warp):
-                    # still no "Warp to": close the right-click menu, then fight here
-                    def close_menu():
-                        with self.input():
-                            self.ctl.hotkey("esc")
-                    self.retry(close_menu)
-                    self.log("still no warp - closed the menu (Esc), launching drones here")
+                    # still no "Warp to": fight here
+                    self.log("still no warp - launching drones here")
                     self.launch_drones()
                     return "no_menu"
             self.log("warping to new site")
