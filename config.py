@@ -171,12 +171,28 @@ TEMPLATES = {
 WARP_DIGITS = (0.75, 0.875)
 WARP_DIGITS_MIN = 0.90
 
-DANGER = ["dread", "enemy_red", "enemy_neutral", "enemy_orange", "warp_bubble"]   # dread first: it ends the script
+# --------------------------------------------------------------------------
+# Black list: characters that, when seen in local, make the bot dock and END
+# the script (same as a dreadnought). Put a screenshot of each name, as it
+# shows in local at your UI scaling, in images/blacklist/ (e.g. JQK.png).
+# Crop tightly around the name. Every picture in that folder is used.
+# --------------------------------------------------------------------------
+BLACKLIST_DIR = IMAGE_DIR / "blacklist"
+BLACKLIST_THRESHOLD = 0.90
+BLACKLIST = []
+for _pic in sorted(BLACKLIST_DIR.glob("*.png")) if BLACKLIST_DIR.exists() else []:
+    _name = "blacklist " + _pic.stem
+    TEMPLATES[_name] = ("blacklist/" + _pic.name, BLACKLIST_THRESHOLD, False, None, True)
+    BLACKLIST.append(_name)
+
+# checked in this order: dread, hostiles, bubble, then the black list.
+# A black-listed name still ends the script even if a hostile icon is seen first.
+DANGER = ["dread", "enemy_red", "enemy_neutral", "enemy_orange", "warp_bubble"] + BLACKLIST
 # Seeing one of these: dock and END the script for that character (no undock).
 # Structures we can dock at. At start-up the bot checks which one is in the
 # overview and docks there from then on (the others are only a fallback).
 SAFE_STATIONS = ["safe_station", "safe_station_2", "safe_station_3",
                  "safe_station_4", "safe_station_5"]
-STOP_ON_DANGER = ["dread"]
+STOP_ON_DANGER = ["dread"] + BLACKLIST
 EWAR = ["ewar_neut", "ewar_web", "ewar_disrupt", "ewar_paint"]
 UNLOCKED = ["unlocked_1", "unlocked_2", "unlocked_3"]

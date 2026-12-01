@@ -4,7 +4,8 @@ Each tick takes ONE screenshot and decides, in priority order:
   1. danger in local / on grid   -> recall drones, dock, wait, undock and
                                     warp straight to a new site (drones are
                                     launched only after landing there)
-     a dreadnought (STOP_ON_DANGER) -> dock and END the script for this character
+     a dreadnought or black-listed name (STOP_ON_DANGER) -> recall drones,
+                                    dock and END the script for this character
   2. a rat is applying ewar      -> lock it and send drones
   3. boss wreck (once per site)  -> bookmark it
   4. drones idle                 -> count; after N ticks lock remaining
@@ -49,10 +50,9 @@ class Ratting:
     def tick(self):
         s = self.screen.grab()
 
-        hit = s.find_any(self.cfg.DANGER)
+        hit = self.a.spot_danger(s)                 # also sets last_danger
         if hit:
             self.a.log(f"DANGER: {hit.name} ({hit.score:.2f})")
-            self.a.last_danger = hit.name
             self.handle("danger")
             return
 

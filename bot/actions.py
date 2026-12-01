@@ -39,7 +39,8 @@ def log(msg, name=""):
 
 class Actions:
     def __init__(self, screen, controls, keys, timing, lock=None, name="", danger=(),
-                 safe_stations=("safe_station",), warp_digits=None, warp_digits_min=0.90):
+                 safe_stations=("safe_station",), warp_digits=None, warp_digits_min=0.90,
+                 stop_on_danger=()):
         self.screen = screen
         self.ctl = controls
         self.keys = keys
@@ -48,6 +49,7 @@ class Actions:
         self.name = name
         self.danger = list(danger)      # templates that mean "run" (config.DANGER)
         self.last_danger = None         # name of the last danger template seen
+        self.stop_on_danger = list(stop_on_danger)  # dread / black list: dock and end
         self.safe_stations = list(safe_stations)  # dockable structure templates
         self.home = None                # the one found in this system's overview
         self.warp_digits = warp_digits  # slice of the "Warp to" picture with the "30"
@@ -123,6 +125,11 @@ class Actions:
     def spot_danger(self, s):
         """Danger match on screenshot s (or None); remembers which one it was."""
         hit = s.find_any(self.danger) if self.danger else None
+        if hit and hit.name not in self.stop_on_danger:
+            # a hostile icon came first in the order - is a dread / black-listed
+            # name ALSO there? then that one decides (dock and end the script)
+            worse = s.find_any([n for n in self.danger if n in self.stop_on_danger])
+            hit = worse or hit
         if hit:
             self.last_danger = hit.name
         return hit

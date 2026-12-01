@@ -69,9 +69,13 @@ def load_templates(image_dir, specs, ui_scale=100, images_scale=100,
     own_dir = image_dir / str(ui_scale)
     templates = {}
     missing = []
-    for name, (filename, threshold, colour, region) in specs.items():
+    for name, (filename, threshold, colour, region, *extra) in specs.items():
+        as_is = bool(extra and extra[0])    # 5th field True: picture already at UI_SCALE
         own = own_dir / filename
-        path, f = (own, 1.0) if own.exists() else (image_dir / filename, factor)
+        if as_is:
+            path, f = image_dir / filename, 1.0
+        else:
+            path, f = (own, 1.0) if own.exists() else (image_dir / filename, factor)
         bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
         if bgr is None:           # cv2.imread fails silently - check it here
             missing.append(str(path))

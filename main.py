@@ -181,7 +181,8 @@ def main():
         actions = Actions(Screen(windows[title], templates), controls,
                           config.KEYS, config.TIMING, lock=lock, name=name,
                           danger=config.DANGER, safe_stations=config.SAFE_STATIONS,
-                          warp_digits=config.WARP_DIGITS, warp_digits_min=config.WARP_DIGITS_MIN)
+                          warp_digits=config.WARP_DIGITS, warp_digits_min=config.WARP_DIGITS_MIN,
+                          stop_on_danger=config.STOP_ON_DANGER)
         runnables.append((name, MODES[mode](actions, config).run))
 
     print("Running", ", ".join(f"{n} ({m})" for (n, _), (_, m) in zip(runnables, bots)))
