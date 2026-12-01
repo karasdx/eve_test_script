@@ -136,8 +136,8 @@ TEMPLATES = {
     "warp_bubble":   ("babo.png", 0.82, False, None),   # "Mobile Small Warp..."
     # ewar on us -> kill that rat first
     "ewar_neut":     ("cap_neutralized.png", 0.82, False, None),
-    "ewar_web":      ("web.png", 0.82, False, None),
-    "ewar_disrupt":  ("disrupted.png", 0.82, False, None),
+    "ewar_web":      ("web.png", 0.90, False, None),
+    "ewar_disrupt":  ("disrupted.png", 0.90, False, None),
     "ewar_paint":    ("painted.png", 0.82, False, None),
     # status
     "drones_idle":   ("drone.png", 0.82, False, None),
