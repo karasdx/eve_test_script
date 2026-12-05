@@ -55,7 +55,7 @@ class Match:
 
 
 def load_templates(image_dir, specs, ui_scale=100, images_scale=100,
-                   multi_size=None):
+                   multi_size=None, optional=()):
     """Load every template, sized for the game's UI scaling.
 
     ui_scale     : the client's UI scaling in %, e.g. 100 / 125 / 150
@@ -76,8 +76,12 @@ def load_templates(image_dir, specs, ui_scale=100, images_scale=100,
             path, f = image_dir / filename, 1.0
         else:
             path, f = (own, 1.0) if own.exists() else (image_dir / filename, factor)
+        if name in optional and not path.exists():
+            continue
         bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
         if bgr is None:           # cv2.imread fails silently - check it here
+            if name in optional:  # e.g. "killed" before its picture exists
+                continue
             missing.append(str(path))
             continue
         if f != 1.0:
@@ -145,7 +149,9 @@ class Screen:
     def find(self, name, threshold=None, near=None):
         """Best match for one template, or None.
         near=(x, y, rx, ry): only search within rx/ry pixels of screen point x, y."""
-        t = self.templates[name]
+        t = self.templates.get(name)
+        if t is None:                     # optional picture not there
+            return None
         img = self.bgr if t.colour else self.gray
 
         ox = oy = 0
@@ -199,15 +205,6 @@ class Screen:
         if found.shape != pat[:, a:b].shape:
             return 0.0
         return float(cv2.matchTemplate(found, pat[:, a:b], cv2.TM_CCOEFF_NORMED).max())
-
-    def save_around(self, path, x, y, rx, ry):
-        """Save the part of the last screenshot around screen point x, y."""
-        H, W = self.bgr.shape[:2]
-        cx, cy = int(x - self.left), int(y - self.top)
-        crop = self.bgr[max(0, cy - ry):min(H, cy + ry), max(0, cx - rx):min(W, cx + rx)]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(path), crop)
-        return path
 
     def find_any(self, names):
         """First template in the list that is on screen (priority order)."""

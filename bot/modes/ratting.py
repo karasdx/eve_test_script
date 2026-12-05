@@ -50,6 +50,14 @@ class Ratting:
     def tick(self):
         s = self.screen.grab()
 
+        if s.visible("killed"):                     # our ship is gone
+            beep(500)
+            self.a.log("SHIP KILLED - stopping this character")
+            if self.a.recorder:
+                self.a.recorder.save("ship killed")
+            self.stopped = True
+            return
+
         hit = self.a.spot_danger(s)                 # also sets last_danger
         if hit:
             self.a.log(f"DANGER: {hit.name} ({hit.score:.2f})")
@@ -111,7 +119,7 @@ class Ratting:
             if result == "danger" and self.a.last_danger in self.cfg.STOP_ON_DANGER:
                 beep(500)
                 self.a.log(f"{self.a.last_danger.upper()} detected - docking and ending the script")
-                if self.a.flee(0):
+                if self.a.flee(0, quick=True):
                     self.stopped = True
                     self.a.log("docked - script ended for this character (no undock)")
                 else:

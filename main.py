@@ -24,6 +24,8 @@ import config
 from bot import Actions, Controls, Screen, find_window, load_templates
 from bot.input_lock import InputLock
 from bot.modes import Alarm, Autopilot, Ratting, calibrate, detect_scale
+from bot.actions import log
+from bot.recorder import Recorder
 from bot.runner import run_bots
 from bot.window import overlapping
 
@@ -156,7 +158,7 @@ def main():
     cv2.setNumThreads(1 if len(bots) > 1 else config.CV_THREADS)
     templates = load_templates(config.IMAGE_DIR, config.TEMPLATES,
                                config.UI_SCALE, config.IMAGES_UI_SCALE,
-                               config.MULTI_SIZE)
+                               config.MULTI_SIZE, config.OPTIONAL_TEMPLATES)
 
     windows = {title: find_window(title) for title, _ in bots}
     warn_layout(list(windows.values()))
@@ -183,8 +185,18 @@ def main():
                           danger=config.DANGER, safe_stations=config.SAFE_STATIONS,
                           warp_digits=config.WARP_DIGITS, warp_digits_min=config.WARP_DIGITS_MIN,
                           stop_on_danger=config.STOP_ON_DANGER)
+        if config.RECORD:
+            actions.recorder = Recorder(windows[title], name, config.RECORD_DIR,
+                                        config.RECORD_MINUTES, config.RECORD_FPS,
+                                        config.RECORD_SCALE, log=log)
+            actions.recorder.start()
         runnables.append((name, MODES[mode](actions, config).run))
 
+    if config.RECORD:
+        print(f"Recording the last {config.RECORD_MINUTES} min of each window "
+              f"(saved to {config.RECORD_DIR.name}/ when a ship is killed)")
+        if "killed" not in templates:
+            print("  NOTE: images/100/killed.png is missing - deaths can't be detected yet")
     print("Running", ", ".join(f"{n} ({m})" for (n, _), (_, m) in zip(runnables, bots)))
     print("Stop: Ctrl+C, or move the mouse into a screen corner.\n")
     run_bots(runnables)

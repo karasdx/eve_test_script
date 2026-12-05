@@ -110,6 +110,7 @@ TIMING = {
     "site_retry": 30,           # no site / could not undock: try again after this long
     "after_undock": 10,         # after clicking undock: wait, then stop the ship
     "before_modules": 5,        # after stopping: wait, then F2 + F3, then warp
+    "stop_drone_wait": 5,       # dread / black list: wait at most this long for drones, then dock (0 = dock at once)
     "drones_return": 15,        # after recalling drones before warping off
     "warp_start": 30,           # give up waiting for the warp to START after this long
     "warp_poll": 0.5,           # how often to check the "warping" image
@@ -162,7 +163,9 @@ TEMPLATES = {
     "rat_site":      ("rat_site(A).png", 0.70, False, None),
     "warp_to":       ("wrap_to_30.png", 0.90, False, None),   # only next to the right-click; the "30" is checked too (WARP_DIGITS)
     "orbit_point":   ("orbit_point_new.png", 0.85, False, None),
-    "orbiting":      ("orbiting.png", 0.80, False, None),    # HUD text after W
+    "orbiting":      ("orbiting.png", 0.80, False, None),
+    # our ship was destroyed (picture needed: images/100/killed.png) -> save the recording
+    "killed":        ("killed.png", 0.85, False, None),    # HUD text after W
     "target_gate":   ("target_gate.png", 0.70, True, None),
 }
 
@@ -187,6 +190,21 @@ for _pic in sorted(BLACKLIST_DIR.glob("*.png")) if BLACKLIST_DIR.exists() else [
 
 # checked in this order: dread, hostiles, bubble, then the black list.
 # A black-listed name still ends the script even if a hostile icon is seen first.
+# pictures that may be missing (the feature is just off until you add them)
+OPTIONAL_TEMPLATES = ["killed"]
+
+# --------------------------------------------------------------------------
+# Recording: each character's window is kept for the last RECORD_MINUTES in
+# memory; when the ship is killed it is saved to recordings/ as an .mp4.
+# Memory: about 50-100 MB per character for 10 min at fps 2 / scale 0.5
+# (1920x1080 window; smaller tiled windows use less).
+# --------------------------------------------------------------------------
+RECORD = False             # True = record the last RECORD_MINUTES, save when killed
+RECORD_MINUTES = 10
+RECORD_FPS = 2              # frames per second (1 = half the memory)
+RECORD_SCALE = 0.5          # 0.5 = half width/height (1.0 = full size, 4x memory)
+RECORD_DIR = Path(__file__).parent / "recordings"
+
 DANGER = ["dread", "enemy_red", "enemy_neutral", "enemy_orange", "warp_bubble"] + BLACKLIST
 # Seeing one of these: dock and END the script for that character (no undock).
 # Structures we can dock at. At start-up the bot checks which one is in the

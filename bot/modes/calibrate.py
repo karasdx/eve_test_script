@@ -9,7 +9,7 @@ from ..vision import load_templates
 
 def _score_all(screen, cfg, scale):
     screen.templates = load_templates(cfg.IMAGE_DIR, cfg.TEMPLATES, scale, cfg.IMAGES_UI_SCALE,
-                                      cfg.MULTI_SIZE)
+                                      cfg.MULTI_SIZE, cfg.OPTIONAL_TEMPLATES)
     scores = {}
     for name, t in screen.templates.items():
         m = screen.find(name, threshold=-1)

@@ -12,12 +12,10 @@ import sys
 import threading
 import time
 from contextlib import contextmanager
-from pathlib import Path
 
 from .input_lock import SITE, URGENT, InputLock
 from .window import FocusError, focus, is_active
 
-DEBUG_DIR = Path(__file__).resolve().parent.parent / "debug"    # screenshots saved when something is not found
 
 _print_lock = threading.Lock()
 
@@ -50,6 +48,7 @@ class Actions:
         self.danger = list(danger)      # templates that mean "run" (config.DANGER)
         self.last_danger = None         # name of the last danger template seen
         self.stop_on_danger = list(stop_on_danger)  # dread / black list: dock and end
+        self.recorder = None            # bot.recorder.Recorder, set by main.py
         self.safe_stations = list(safe_stations)  # dockable structure templates
         self.home = None                # the one found in this system's overview
         self.warp_digits = warp_digits  # slice of the "Warp to" picture with the "30"
@@ -278,10 +277,12 @@ class Actions:
                 return m
         return None
 
-    def dock_at_safe_station(self, recall=True):
+    def dock_at_safe_station(self, recall=True, drone_wait=None):
         """Align to the safe station and recall drones at the same time, wait
         until the drones are home (0/5), then warp + dock. Confirms we really
-        are docked (undock button visible), pressing dock again if needed."""
+        are docked (undock button visible), pressing dock again if needed.
+        drone_wait: wait at most this many seconds for the drones (no re-press),
+        then dock anyway - None = the normal recall (3 tries)."""
         station = self.find_station()
         if not station:
             self.log("no dockable structure found in overview!")
@@ -299,8 +300,13 @@ class Actions:
         self.retry(start)
         self.log("aligning to safe station" + (", recalling drones" if recall else ""))
 
-        if recall and not self.recall_drones(already_pressed=True):
-            self.log("drones not back (0/5) - warping to station anyway")
+        if recall:
+            if drone_wait is None:
+                back = self.recall_drones(already_pressed=True)
+            else:
+                back = self.wait_drones("home", drone_wait) == "home"
+            if not back:
+                self.log("drones not back (0/5) - warping to station anyway")
 
         deadline = time.time() + self.t["dock_timeout"]
         while time.time() < deadline:
@@ -343,14 +349,18 @@ class Actions:
         self.retry(modules)
         return "ok"
 
-    def flee(self, stay_seconds):
+    def flee(self, stay_seconds, quick=False):
         """Recall drones and dock - ahead of everything else, and nobody else
         gets routine input until we are docked. Then stay docked a while.
+        quick=True (dread / black list): wait only TIMING["stop_drone_wait"]
+        seconds for the drones, then dock.
         Returns True once docked and the wait is over."""
+        wait = self.t["stop_drone_wait"] if quick else None
         with self.operation(URGENT):
-            docked = self.dock_at_safe_station()
+            docked = self.dock_at_safe_station(drone_wait=wait)
             if not docked:                          # one more go before giving up
-                docked = self.dock_at_safe_station(recall=self.drones_state() != "home")
+                docked = self.dock_at_safe_station(recall=self.drones_state() != "home",
+                                                   drone_wait=wait)
         if docked:
             self.log(f"docked, waiting {stay_seconds}s")
             time.sleep(stay_seconds)
@@ -401,26 +411,16 @@ class Actions:
                     sx, sy = site.center
                     box = (sx, sy, 450, 500)
                     end = time.time() + self.t["menu_open"]
-                    first, best = None, None
                     while True:
                         s = self.screen.grab()
-                        if first is None:       # screenshot right after the right-click
-                            first = s.bgr.copy()
                         item = s.find("warp_to", near=box)
                         if item or time.time() >= end:
                             break
-                        b = s.find("warp_to", threshold=0, near=box)
-                        if b and (best is None or b.score > best.score):
-                            best = b
                         time.sleep(0.1)
                     if not item:
-                        b = s.find("warp_to", threshold=0, near=box)
-                        if b and (best is None or b.score > best.score):
-                            best = b
-                        s.bgr = first           # save the one taken right after the right-click
-                        shot = s.save_around(DEBUG_DIR / f"warp_menu_{time.strftime('%H%M%S')}.png", *box)
+                        best = s.find("warp_to", threshold=0, near=box)
                         self.log(f'"Warp to 30 km" not in the menu (best {best.score if best else 0:.2f}, '
-                                 f'needed {self.screen.templates["warp_to"].threshold:.2f}) - saved {shot}')
+                                 f'needed {self.screen.templates["warp_to"].threshold:.2f})')
                     if item and self.warp_digits:
                         digits = s.part_score(item, *self.warp_digits)
                         if digits < self.warp_digits_min:
